@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>目标跟踪评估平台</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--primary:#4a90d9;--primary-hover:#357abd;--success:#52c41a;--warning:#faad14;--error:#f5222d;--info:#1890ff;--text:#333;--text2:#666;--border:#e0e6ed;--shadow:0 2px 12px rgba(0,0,0,.08);--radius:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.container{max-width:1400px;margin:0 auto;padding:16px}
+.header{background:linear-gradient(135deg,#4a90d9,#357abd);color:#fff;padding:20px 0;margin-bottom:20px;box-shadow:var(--shadow)}
+.header h1{text-align:center;font-size:24px;font-weight:600} .header p{text-align:center;font-size:14px;opacity:.85;margin-top:4px}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:var(--radius);padding:4px;box-shadow:var(--shadow);margin-bottom:20px;overflow-x:auto}
+.tab{padding:10px 20px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:500;border:none;background:transparent;color:var(--text2);transition:all .2s;white-space:nowrap}
+.tab:hover{background:#f0f5ff;color:var(--primary)} .tab.active{background:var(--primary);color:#fff}
+.tab-content{display:none} .tab-content.active{display:block}
+.card{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card-title{font-size:16px;font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--primary);display:flex;align-items:center;gap:8px}
+.form-group{margin-bottom:14px} .form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--text2)}
+.form-group input,.form-group select{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary);outline:none}
+.btn{padding:8px 16px;border-radius:6px;border:none;cursor:pointer;font-size:14px;font-weight:500;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff} .btn-primary:hover{background:var(--primary-hover)}
+.btn-success{background:var(--success);color:#fff} .btn-danger{background:var(--error);color:#fff} .btn-danger:hover{background:#d91a0a}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)} .btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-sm{padding:4px 10px;font-size:12px} .btn-group{display:flex;gap:8px;flex-wrap:wrap} .btn:disabled{opacity:.6;cursor:not-allowed}
+.upload-area{border:2px dashed var(--border);border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-area:hover{border-color:var(--primary);background:#f0f5ff}
+.upload-area input[type="file"]{display:none} .upload-area .icon{font-size:32px;color:var(--primary)} .upload-area p{color:var(--text2);margin-top:4px;font-size:13px}
+.msg{padding:10px 14px;border-radius:6px;margin-bottom:8px;font-size:13px}
+.msg.success{background:#f6ffed;border:1px solid #b7eb8f;color:#389e0d}
+.msg.error{background:#fff1f0;border:2px solid #ff4d4f;color:#cf1322;font-weight:700;font-size:14px;padding:14px 18px;box-shadow:0 2px 8px rgba(245,34,45,.18);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.msg.warning{background:#fffbe6;border:1px solid #ffe58f;color:#d48806}
+.msg.info{background:#e6f7ff;border:1px solid #91d5ff;color:#096dd9}
+.grid{display:grid;gap:16px} .grid-2{grid-template-columns:repeat(2,1fr)} @media(max-width:768px){.grid-2{grid-template-columns:1fr}}
+.chip-group{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{padding:4px 12px;border-radius:16px;border:1px solid var(--border);font-size:13px;cursor:pointer;transition:all .2s;user-select:none}
+.chip:hover{border-color:var(--primary)} .chip.selected{background:var(--primary);color:#fff;border-color:var(--primary)} .chip-actions{margin-bottom:6px}
+.table-wrapper{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{background:#f8fafc;font-weight:600;position:sticky;top:0;cursor:pointer;user-select:none} th:hover{background:#e8ecf0}
+th .si{font-size:10px;margin-left:4px;opacity:.4} tr:hover{background:#f8fafc}
+.status-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:6px;margin-bottom:4px} .status-item:hover{background:#f8fafc}
+.status-badge{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:500} .status-badge.ok{background:#f6ffed;color:#389e0d}
+.plot-box{text-align:center;margin:16px 0} .plot-box img{max-width:100%;border:1px solid var(--border);border-radius:var(--radius)}
+.cpg{display:flex;align-items:center;gap:8px;margin:4px 0} .cpg label{min-width:100px;font-size:13px}
+input[type="color"]{width:40px;height:30px;border:1px solid var(--border);border-radius:4px;cursor:pointer;padding:2px}
+.loading{display:none;text-align:center;padding:20px} .loading.show{display:block}
+.spinner{display:inline-block;width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.srow{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:12px 0} .srow .form-group{margin-bottom:0;min-width:120px}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.mt-2{margin-top:8px} .mt-4{margin-top:16px} .mb-2{margin-bottom:8px} .text-sm{font-size:13px} .text-muted{color:var(--text2)}
+.icheck{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;cursor:pointer} .icheck input[type="checkbox"]{width:auto;margin:0;cursor:pointer}
+.fbar{background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:12px}
+.fbar .fs{margin-bottom:8px} .fbar .fs:last-child{margin-bottom:0} .fbar .fl{font-size:13px;font-weight:600;margin-bottom:4px}
+.sumcard{background:linear-gradient(135deg,#f0f7ff,#e6f0ff);border:1px solid #b3d4ff}
+.fstruct{background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:12px;font-family:monospace;color:#555;margin:6px 0;line-height:1.8;white-space:pre-wrap}
+.minfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;margin:12px 0}
+.mc{padding:14px;border-radius:6px;border:1px solid var(--border);font-size:13px} .mc h4{color:var(--primary);margin-bottom:4px} .mc .src{font-size:11px;color:var(--text2);margin-bottom:6px}
+.mc p{color:var(--text2);line-height:1.5} .mc code{background:#f0f0f0;padding:1px 4px;border-radius:3px;font-size:12px}
+.mc .dn{margin-top:6px;padding:6px 8px;background:#fff7e6;border-left:3px solid var(--warning);font-size:12px;border-radius:0 4px 4px 0}
+.gsrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f0f0;flex-wrap:wrap}
+.gsrow label{min-width:110px;font-weight:600;font-size:13px}
+.gsrow select,.gsrow input[type="number"]{width:auto;padding:4px 8px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="header"><h1>🎯 目标跟踪评估平台</h1><p>集成 OTB / ORTrack / LaSOT 三种评估方法</p></div>
+<div class="container">
+<div class="tabs">
+    <button class="tab active" onclick="switchTab('data')">📁 数据管理</button>
+    <button class="tab" onclick="switchTab('evaluate')">📊 评估</button>
+    <button class="tab" onclick="switchTab('global_style')">🎨 全局样式</button>
+    <button class="tab" onclick="switchTab('plots')">📈 可视化图</button>
+    <button class="tab" onclick="switchTab('attr_plots')">🏷️ 属性分析</button>
+    <button class="tab" onclick="switchTab('radar')">🎯 雷达图</button>
+    <button class="tab" onclick="switchTab('iou')">📉 IoU图</button>
+    <button class="tab" onclick="switchTab('visualize')">🖼️ 帧可视化</button>
+    <button class="tab" onclick="switchTab('metrics_info')">📖 指标说明</button>
+</div>
+
+<!-- DATA MANAGEMENT -->
+<div id="tab-data" class="tab-content active">
+<div class="grid grid-2"><div><div class="card">
+    <div class="card-title"><span class="icon">📤</span> 数据上传</div>
+    <div class="form-group"><label>1. 数据集详情</label>
+        <div class="fstruct">📦 datasets.zip
+├── LaSOT.txt        ← 每行一个序列名
+├── UAV123.txt       ← 文件名即数据集名
+└── OTB100.txt
+每个 .txt 文件列出该数据集包含的所有视频序列名，每行一个。</div>
+        <div class="upload-area" onclick="this.querySelector('input').click()"><div class="icon">📋</div><p>点击或拖拽上传 ZIP</p><input type="file" accept=".zip" onchange="uploadFile('datasets',this)"></div></div>
+    <div id="msg-datasets"></div>
+    <div class="form-group mt-4"><label>2. 数据集属性</label>
+        <div class="fstruct">📦 attributes.zip
+└── 数据集名/
+    ├── att_info.txt   ← 属性名列表，每行一个属性名
+    ├── 序列1.txt      ← 每行一个属性编号（1-based）
+    └── 序列2.txt
+每个序列文件的每行是该序列拥有的属性编号。</div>
+        <div class="upload-area" onclick="this.querySelector('input').click()"><div class="icon">🏷️</div><p>点击或拖拽上传 ZIP</p><input type="file" accept=".zip" onchange="uploadFile('attributes',this)"></div></div>
+    <div id="msg-attributes"></div>
+    <div class="form-group mt-4"><label>3. GroundTruth</label>
+        <div class="fstruct">📦 groundtruth.zip
+└── 数据集名/
+    ├── 序列1.txt   ← 每行: x,y,w,h (逗号/制表符/空格分隔)
+    └── 序列2.txt
+每个 .txt 对应一个视频序列的 GT 标注框，行数=帧数。</div>
+        <div class="upload-area" onclick="this.querySelector('input').click()"><div class="icon">🎯</div><p>点击或拖拽上传 ZIP</p><input type="file" accept=".zip" onchange="uploadFile('groundtruth',this)"></div></div>
+    <div id="msg-groundtruth"></div>
+    <div class="form-group mt-4"><label>4. 缺失标注（可选，LaSOT 需要）</label>
+        <div class="fstruct">📦 absent.zip
+└── 数据集名/
+    ├── 序列1.txt   ← 每行: 0(目标存在) 或 1(目标缺失)
+    └── 序列2.txt
+LaSOT 评估需要此文件，排除目标不可见帧。</div>
+        <div class="upload-area" onclick="this.querySelector('input').click()"><div class="icon">🚫</div><p>点击或拖拽上传 ZIP</p><input type="file" accept=".zip" onchange="uploadFile('absent',this)"></div></div>
+    <div id="msg-absent"></div>
+    <div class="form-group mt-4"><label>5. 跟踪结果</label>
+        <div class="fstruct">📦 tracking_results.zip
+└── 算法名/
+    └── 数据集名/
+        ├── 序列1.txt        ← 每行: x,y,w,h (预测框)
+        ├── 序列1_time.txt   ← 每行: 该帧耗时(秒)，可选
+        └── 序列2.txt
+结构: 算法名/数据集名/序列名.txt。时间文件用于计算FPS。</div>
+        <div class="upload-area" onclick="this.querySelector('input').click()"><div class="icon">📊</div><p>点击或拖拽上传 ZIP</p><input type="file" accept=".zip" onchange="uploadFile('results',this)"></div></div>
+    <div id="msg-results"></div>
+</div></div>
+<div>
+    <div class="card">
+        <div class="card-title flex-between"><span>📦 已上传数据</span><button class="btn btn-sm btn-outline" onclick="refreshStatus()">🔄 刷新</button></div>
+        <div id="data-status"><div class="loading show"><div class="spinner"></div><p class="mt-2 text-sm text-muted">加载中...</p></div></div>
+    </div>
+    <div class="card">
+        <div class="card-title">🗑️ 批量删除</div>
+        <div class="form-group"><label>选择数据类型</label><select id="delete-type" onchange="updateDeleteItems()"><option value="datasets">数据集列表</option><option value="attributes">属性数据</option><option value="groundtruth">GroundTruth</option><option value="absent">缺失标注</option><option value="tracking_results">跟踪结果</option></select></div>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('delete-items')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('delete-items')">取消全选</button></div>
+        <div class="chip-group" id="delete-items"></div>
+        <button class="btn btn-danger mt-2" onclick="deleteSelected()">🗑️ 删除选中</button>
+    </div>
+</div></div>
+</div>
+
+<!-- EVALUATION -->
+<div id="tab-evaluate" class="tab-content">
+<div class="card">
+    <div class="card-title">⚙️ 评估设置</div>
+    <div class="form-group"><label>选择评估方法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('eval-methods')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('eval-methods')">取消全选</button></div>
+        <div class="chip-group" id="eval-methods">
+            <div class="chip selected" data-value="otb" onclick="this.classList.toggle('selected')">OTB</div>
+            <div class="chip selected" data-value="ortrack" onclick="this.classList.toggle('selected')">ORTrack</div>
+            <div class="chip selected" data-value="lasot" onclick="this.classList.toggle('selected')">LaSOT (Normalized)</div>
+            <div class="chip selected" data-value="lasot_nonnorm" onclick="this.classList.toggle('selected')">LaSOT (Non-normalized)</div>
+        </div></div>
+    <div class="form-group"><label>选择数据集</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('eval-datasets')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('eval-datasets')">取消全选</button></div>
+        <div class="chip-group" id="eval-datasets"></div></div>
+    <div class="form-group"><label>数据集类型设置 (影响ORTrack计算方式)</label><div id="dataset-type-settings" class="text-sm text-muted">选择数据集后显示类型设置</div></div>
+    <div class="form-group"><label>选择算法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('eval-algorithms')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('eval-algorithms')">取消全选</button></div>
+        <div class="chip-group" id="eval-algorithms"></div></div>
+    <div class="btn-group mt-4">
+        <button class="btn btn-primary" onclick="runEvaluation()" id="btn-evaluate">🚀 开始评估</button>
+        <button class="btn btn-outline" onclick="downloadResults()">💾 下载结果(CSV)</button>
+        <button class="btn btn-danger" onclick="clearEvalResults()">🧹 清除结果</button>
+    </div>
+</div>
+<div class="loading" id="eval-loading"><div class="spinner"></div><p class="mt-2">正在评估，请稍候...</p></div>
+<div id="eval-filter" style="display:none"></div>
+<div id="eval-results"></div>
+</div>
+
+<!-- GLOBAL STYLE -->
+<div id="tab-global_style" class="tab-content">
+<div class="card">
+    <div class="card-title">🎨 全局算法可视化样式设置</div>
+    <div class="text-sm text-muted mb-2">统一设置各算法的颜色、线型和线宽。各可视化页面（可视化图、属性分析、雷达图、IoU图、帧可视化）将自动继承这里的设置。各页面中也可单独覆盖颜色。</div>
+    <div id="global-style-list"><div class="text-muted text-sm">请先上传跟踪结果。</div></div>
+    <div class="btn-group mt-4">
+        <button class="btn btn-primary" onclick="applyGlobalStylesToAll()">✅ 应用到所有页面</button>
+        <button class="btn btn-outline" onclick="resetGlobalStyles()">↺ 恢复默认</button>
+    </div>
+</div>
+</div>
+
+<!-- CURVE PLOTS -->
+<div id="tab-plots" class="tab-content">
+<div class="card">
+    <div class="card-title">📈 总体成功率图 / 精度图</div>
+    <div class="text-sm text-muted mb-2">需先在"评估"页面运行评估。</div>
+    <div class="srow">
+        <div class="form-group"><label>图表类型</label><select id="plot-type" onchange="updatePlotMethodOptions()"><option value="success">成功率图</option><option value="precision">精度图</option></select></div>
+        <div class="form-group"><label>使用方法</label><select id="plot-metric-source" onchange="updatePlotMetricSelect()"></select></div>
+        <div class="form-group"><label>具体指标</label><select id="plot-metric-select"></select></div>
+        <div class="form-group"><label>数据集</label><select id="plot-dataset" onchange="updatePlotAlgorithms()"></select></div>
+    </div>
+    <div class="srow">
+        <div class="form-group"><label>字体大小</label><input type="number" id="plot-fontsize" value="16" min="8" max="30"></div>
+        <div class="form-group"><label>图例大小</label><input type="number" id="plot-legendsize" value="10" min="6" max="24"></div>
+        <div class="form-group"><label>线宽(默认)</label><input type="number" id="plot-linewidth" value="4" min="1" max="8"></div>
+        <div class="form-group"><label>标题</label><input type="text" id="plot-title" placeholder="留空自动"></div>
+        <div class="form-group"><label>DPI</label><select id="plot-dpi"><option value="100">100</option><option value="150">150</option><option value="200" selected>200</option><option value="300">300</option><option value="600">600</option></select></div>
+    </div>
+    <div class="form-group"><label>选择算法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('plot-algorithms')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('plot-algorithms')">取消全选</button></div>
+        <div class="chip-group" id="plot-algorithms"></div></div>
+    <div class="form-group"><label>算法颜色设置</label><div id="plot-colors"></div></div>
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="generateCurvePlot()">📈 生成图表</button>
+        <button class="btn btn-danger" onclick="clearSection('plot-result','plot-loading')">🧹 清除</button>
+    </div>
+</div>
+<div class="loading" id="plot-loading"><div class="spinner"></div><p class="mt-2 text-sm text-muted">生成中...</p></div>
+<div id="plot-result" class="plot-box"></div>
+</div>
+
+<!-- ATTRIBUTE PLOTS -->
+<div id="tab-attr_plots" class="tab-content">
+<div class="card">
+    <div class="card-title">🏷️ 属性分析图</div>
+    <div class="srow">
+        <div class="form-group"><label>图表类型</label><select id="attr-plot-type" onchange="updateAttrMethodOptions()"><option value="success">成功率图</option><option value="precision">精度图</option></select></div>
+        <div class="form-group"><label>使用方法</label><select id="attr-metric-source" onchange="updateAttrMetricSelect()"></select></div>
+        <div class="form-group"><label>具体指标</label><select id="attr-metric-select"></select></div>
+        <div class="form-group"><label>数据集</label><select id="attr-dataset" onchange="updateAttrList()"></select></div>
+    </div>
+    <div class="form-group"><label>选择属性</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('attr-attributes')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('attr-attributes')">取消全选</button></div>
+        <div class="chip-group" id="attr-attributes"></div></div>
+    <div class="form-group"><label>选择算法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('attr-algorithms')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('attr-algorithms')">取消全选</button></div>
+        <div class="chip-group" id="attr-algorithms"></div></div>
+    <div class="srow">
+        <div class="form-group"><label>字体大小</label><input type="number" id="attr-fontsize" value="16" min="8" max="30"></div>
+        <div class="form-group"><label>图例大小</label><input type="number" id="attr-legendsize" value="10" min="6" max="24"></div>
+        <div class="form-group"><label>线宽(默认)</label><input type="number" id="attr-linewidth" value="4" min="1" max="8"></div>
+        <div class="form-group"><label>图名前缀</label><input type="text" id="attr-title" placeholder="留空自动"></div>
+        <div class="form-group"><label>DPI</label><select id="attr-dpi"><option value="100">100</option><option value="150">150</option><option value="200" selected>200</option><option value="300">300</option><option value="600">600</option></select></div>
+    </div>
+    <div class="form-group"><label>算法颜色设置</label><div id="attr-colors"></div></div>
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="generateAttrPlots()">📈 生成属性图</button>
+        <button class="btn btn-danger" onclick="clearSection('attr-plot-results','attr-plot-loading')">🧹 清除</button>
+    </div>
+</div>
+<div class="loading" id="attr-plot-loading"><div class="spinner"></div><p class="mt-2 text-sm text-muted">生成中...</p></div>
+<div id="attr-plot-results"></div>
+</div>
+
+<!-- RADAR -->
+<div id="tab-radar" class="tab-content">
+<div class="card">
+    <div class="card-title">🎯 属性雷达图</div>
+    <div class="srow">
+        <div class="form-group"><label>图表类型</label><select id="radar-chart-type" onchange="updateRadarMethodOptions()"><option value="success">成功率指标</option><option value="precision">精度指标</option></select></div>
+        <div class="form-group"><label>使用方法</label><select id="radar-metric-source" onchange="updateRadarMetricSelect()"></select></div>
+        <div class="form-group"><label>具体指标</label><select id="radar-metric-select"></select></div>
+        <div class="form-group"><label>数据集</label><select id="radar-dataset" onchange="updateRadarAttrList()"></select></div>
+    </div>
+    <div class="form-group"><label>选择属性</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('radar-attributes')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('radar-attributes')">取消全选</button></div>
+        <div class="chip-group" id="radar-attributes"></div></div>
+    <div class="form-group"><label>选择算法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('radar-algorithms')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('radar-algorithms')">取消全选</button></div>
+        <div class="chip-group" id="radar-algorithms"></div></div>
+    <div class="srow">
+        <div class="form-group"><label>字体大小</label><input type="number" id="radar-fontsize" value="14" min="8" max="30"></div>
+        <div class="form-group"><label>图例大小</label><input type="number" id="radar-legendsize" value="10" min="6" max="24"></div>
+        <div class="form-group"><label>标题</label><input type="text" id="radar-title" placeholder="留空自动"></div>
+        <div class="form-group"><label>DPI</label><select id="radar-dpi"><option value="100">100</option><option value="150">150</option><option value="200" selected>200</option><option value="300">300</option><option value="600">600</option></select></div>
+    </div>
+    <div class="form-group"><label>算法颜色设置</label><div id="radar-colors"></div></div>
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="generateRadarPlot()">🎯 生成雷达图</button>
+        <button class="btn btn-danger" onclick="clearSection('radar-result','radar-loading')">🧹 清除</button>
+    </div>
+</div>
+<div class="loading" id="radar-loading"><div class="spinner"></div><p class="mt-2 text-sm text-muted">生成中...</p></div>
+<div id="radar-result" class="plot-box"></div>
+</div>
+
+<!-- IoU -->
+<div id="tab-iou" class="tab-content">
+<div class="card">
+    <div class="card-title">📉 IoU 逐帧图</div>
+    <div class="srow">
+        <div class="form-group"><label>数据集</label><select id="iou-dataset" onchange="updateIoUSeqs()"></select></div>
+        <div class="form-group"><label>视频序列</label><select id="iou-sequence"></select></div>
+    </div>
+    <div class="form-group"><label>选择算法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('iou-algorithms')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('iou-algorithms')">取消全选</button></div>
+        <div class="chip-group" id="iou-algorithms"></div></div>
+    <div class="srow">
+        <div class="form-group"><label>字体大小</label><input type="number" id="iou-fontsize" value="14" min="8" max="30"></div>
+        <div class="form-group"><label>图例大小</label><input type="number" id="iou-legendsize" value="10" min="6" max="24"></div>
+        <div class="form-group"><label>标题</label><input type="text" id="iou-title" placeholder="留空自动"></div>
+        <div class="form-group"><label>DPI</label><select id="iou-dpi"><option value="100">100</option><option value="150">150</option><option value="200" selected>200</option><option value="300">300</option><option value="600">600</option></select></div>
+    </div>
+    <div class="form-group"><label>算法颜色</label><div id="iou-colors"></div></div>
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="generateIoUPlot()">📉 生成IoU图</button>
+        <button class="btn btn-danger" onclick="clearSection('iou-result','iou-loading')">🧹 清除</button>
+    </div>
+</div>
+<div class="loading" id="iou-loading"><div class="spinner"></div><p class="mt-2 text-sm text-muted">生成中...</p></div>
+<div id="iou-result" class="plot-box"></div>
+</div>
+
+<!-- FRAME VIS -->
+<div id="tab-visualize" class="tab-content">
+<div class="card">
+    <div class="card-title">🖼️ 帧可视化</div>
+    <div class="text-sm text-muted mb-2">将跟踪框绘制在视频帧上（需本机能访问帧文件路径）</div>
+    <div class="srow">
+        <div class="form-group"><label>数据集</label><select id="vis-dataset" onchange="updateVisSeqs()"></select></div>
+        <div class="form-group"><label>视频序列</label><select id="vis-sequence"></select></div>
+    </div>
+    <div class="form-group"><label>帧图片文件夹路径</label><input type="text" id="vis-frame-dir" placeholder="/path/to/dataset/sequence/imgs/"></div>
+    <div class="form-group"><label>保存路径</label><input type="text" id="vis-save-dir" placeholder="/path/to/save/"></div>
+    <div class="form-group"><label>选择算法</label>
+        <div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips('vis-algorithms')">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips('vis-algorithms')">取消全选</button></div>
+        <div class="chip-group" id="vis-algorithms"></div></div>
+    <div style="margin:10px 0"><label class="icheck"><input type="checkbox" id="vis-show-gt" checked> 显示 GroundTruth</label></div>
+    <div class="form-group"><label>算法颜色</label><div id="vis-colors"></div></div>
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="generateVis()">🖼️ 生成可视化</button>
+        <button class="btn btn-danger" onclick="clearSection('vis-result','vis-loading')">🧹 清除</button>
+    </div>
+    <div class="loading" id="vis-loading"><div class="spinner"></div><p class="mt-2 text-sm text-muted">正在生成帧可视化...</p></div>
+    <div id="vis-result" class="mt-2"></div>
+</div>
+</div>
+
+<!-- METRICS INFO -->
+<div id="tab-metrics_info" class="tab-content">
+<div class="card">
+    <div class="card-title">📖 评估指标说明</div>
+    <div class="srow" style="margin-bottom:16px">
+        <div class="form-group"><label>显示指标类型</label>
+            <select id="metric-type-filter" onchange="filterMetricCards()">
+                <option value="all">全部指标</option>
+                <option value="success">仅成功率指标</option>
+                <option value="precision">仅精度指标</option>
+                <option value="speed">仅速度指标</option>
+            </select></div>
+    </div>
+    <div class="minfo" id="metric-cards">
+
+        <div class="mc" data-mt="success"><h4>AUC (成功率曲线下面积)</h4><div class="src">OTB / ORTrack / LaSOT 均使用</div>
+        <p><strong>类型: 成功率指标</strong><br>
+        <strong>计算步骤:</strong><br>
+        1. 对每帧计算 IoU: <code>IoU = Area(Pred∩GT) / Area(Pred∪GT)</code><br>
+        2. 遍历重叠阈值 t ∈ {0, 0.05, 0.10, ..., 1.00}（21个点）<br>
+        3. 对每个阈值 t，计算 S(t) = (IoU ≥ t 的帧数) / 总帧数<br>
+        4. AUC = mean(S(t))，即21个 S(t) 值的平均<br>
+        <strong>范围:</strong> [0, 1]，越大越好。</p>
+        <div class="dn">⚠️ <strong>各方法差异:</strong><br>
+        • <strong>OTB:</strong> 框中心 = <code>(x+w/2, y+h/2)</code>；GT全零帧 → IoU=0（算错误帧）<br>
+        • <strong>ORTrack:</strong> 框中心 = <code>(x+(w-1)/2, y+(h-1)/2)</code>（像素中心对齐）；结果值 ×100%；无效帧(GT全零) → IoU=0（算错误帧）<br>
+        • <strong>LaSOT:</strong> 排除 absent 帧（目标不在画面中的帧）后计算 IoU，但分母使用原始总帧数（含absent帧）；跳过预测值为 <code>[1,1,1,1]</code> 的占位符帧</div></div>
+
+        <div class="mc" data-mt="success"><h4>Success@0.5 / OP50</h4><div class="src">OTB / ORTrack / LaSOT</div>
+        <p><strong>类型: 成功率指标</strong><br>
+        <strong>计算步骤:</strong><br>
+        1. 取成功率曲线在阈值 t=0.50 处的值<br>
+        2. 即成功率曲线的第11个点（索引10，因为从0开始步长0.05）<br>
+        3. 该值 = IoU ≥ 0.5 的帧占比<br>
+        <strong>范围:</strong> [0, 1]（ORTrack为[0, 100]），越大越好。</p>
+        <div class="dn">⚠️ ORTrack 结果 ×100%（显示为百分数）；LaSOT 排除absent帧，分母用原始帧数</div></div>
+
+        <div class="mc" data-mt="success"><h4>OP75 (重叠精度@75%)</h4><div class="src">仅 ORTrack</div>
+        <p><strong>类型: 成功率指标</strong><br>
+        <strong>计算步骤:</strong><br>
+        1. 取成功率曲线在 t=0.75 处的值 × 100%<br>
+        2. 取第16个点（索引15）<br>
+        3. 更严格的重叠阈值，要求预测框与GT重叠达75%以上<br>
+        <strong>范围:</strong> [0, 100]，越大越好。</p></div>
+
+        <div class="mc" data-mt="precision"><h4>Precision@20 (中心距离精度@20px)</h4><div class="src">OTB / ORTrack / LaSOT(Non-norm)</div>
+        <p><strong>类型: 精度指标</strong><br>
+        <strong>计算步骤:</strong><br>
+        1. 每帧计算预测框中心与GT框中心的欧氏距离:<br>
+        &nbsp;&nbsp; <code>d = √((cx_pred-cx_gt)² + (cy_pred-cy_gt)²)</code><br>
+        2. 遍历阈值 T ∈ {0, 1, 2, ..., 50}（51个点），计算 P(T) = (d ≤ T 的帧数) / 总帧数<br>
+        3. Precision@20 = P(20)，即取 T=20 时的值（索引20）<br>
+        <strong>范围:</strong> [0, 1]（ORTrack为[0, 100]），越大越好。</p>
+        <div class="dn">⚠️ <strong>各方法差异（无效帧处理）:</strong><br>
+        • <strong>OTB:</strong> GT全零帧 → 距离=+∞（计为错误帧）<br>
+        • <strong>ORTrack:</strong> 结果 ×100%；<strong>UAV数据集</strong>：无效帧(GT全零)距离=-1（-1 ≤ 任意阈值，计为正确帧）；<strong>其他数据集</strong>：距离=+∞（计为错误帧）<br>
+        • <strong>LaSOT(Non-norm):</strong> 排除 absent 帧后计算；占位符帧 <code>err=-1</code>（MATLAB行为：-1 ≤ 任意阈值，计为正确帧），分母用原始帧数</div></div>
+
+        <div class="mc" data-mt="precision"><h4>NormPrecision (归一化精度@0.20)</h4><div class="src">ORTrack / LaSOT(Normalized)</div>
+        <p><strong>类型: 精度指标</strong><br>
+        <strong>计算步骤:</strong><br>
+        1. 每帧计算归一化距离:<br>
+        &nbsp;&nbsp; <code>norm_d = √((dx/w_gt)² + (dy/h_gt)²)</code><br>
+        &nbsp;&nbsp; 其中 dx, dy 为预测框中心与GT框中心的距离，w_gt, h_gt 为GT框宽高<br>
+        2. 遍历阈值 T ∈ {0, 0.01, 0.02, ..., 0.50}（51个点）<br>
+        3. NormPrecision = P(0.20)，即取 T=0.20 时的值（第21个点，索引20）<br>
+        <strong>优势:</strong> 消除目标尺度影响，小目标和大目标公平比较。<br>
+        <strong>范围:</strong> [0, 1]（ORTrack为[0, 100]），越大越好。</p>
+        <div class="dn">⚠️ <strong>各方法差异（无效帧处理）:</strong><br>
+        • <strong>ORTrack:</strong> 结果 ×100%；<strong>UAV数据集</strong>：无效帧 → 归一化距离=-1（计为正确帧）；<strong>其他数据集</strong>：归一化距离=+∞（计为错误帧）<br>
+        • <strong>LaSOT:</strong> 排除 absent 帧后计算，分母用原始帧数；占位符帧 <code>err=-1</code>（MATLAB行为：-1 ≤ 任意阈值，计为正确帧）</div></div>
+
+        <div class="mc" data-mt="speed"><h4>FPS (每秒帧率)</h4><div class="src">仅 ORTrack</div>
+        <p><strong>类型: 速度指标</strong><br>
+        <strong>计算步骤:</strong><br>
+        1. 从 <code>序列名_time.txt</code> 读取每帧耗时（单位：秒）<br>
+        2. 对每帧计算 fps_i = 1 / time_i<br>
+        3. 序列 FPS = mean(fps_i)<br>
+        4. 总 FPS = 所有序列 FPS 的平均值<br>
+        <strong>注意:</strong> 需上传对应的 *_time.txt 文件，否则 FPS=0。</p></div>
+
+    </div>
+</div>
+</div>
+
+</div><!-- end container -->
+
+<script>
+// ===== State =====
+let dataStatus={}, evalResults={};
+const DCOLORS=['#ff0000','#00ff00','#0000ff','#000000','#ff00ff','#00ffff','#808080','#880015','#ff7f27','#00a2e8','#a349a4','#bf9000','#2f5597','#92d050'];
+const LSTYLES=['-','--','-.',':'];
+let globalStyles={};
+
+// ===== AbortController map =====
+const controllers={};
+function abortPrev(key){if(controllers[key]){try{controllers[key].abort();}catch(e){}}controllers[key]=new AbortController();return controllers[key];}
+
+// ===== Timeout fetch =====
+async function fetchWithTimeout(url, opts, timeoutMs){
+    timeoutMs = timeoutMs || 300000; // 5 min default
+    const ctrl = opts.signal ? null : new AbortController();
+    const sig = opts.signal || ctrl.signal;
+    const timer = setTimeout(function(){if(ctrl)ctrl.abort();}, timeoutMs);
+    try{
+        const r = await fetch(url, Object.assign({}, opts, {signal: sig}));
+        clearTimeout(timer);
+        return r;
+    }catch(e){clearTimeout(timer);throw e;}
+}
+
+// ===== Helpers =====
+function hexToRgb(h){return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+async function safeJson(r){try{const d=await r.json();if(!r.ok&&!d.error)d.error='服务器返回错误('+r.status+')';return d;}catch(e){return{error:'响应解析失败: '+r.status+' '+r.statusText};}}
+function clearSection(rid,lid){const el=document.getElementById(rid);if(el)el.innerHTML='';if(lid){const l=document.getElementById(lid);if(l){l.classList.remove('show');l.innerHTML=loadingHTML('');}}}
+function clearEvalResults(){evalResults={};document.getElementById('eval-results').innerHTML='';document.getElementById('eval-filter').style.display='none';document.getElementById('eval-filter').innerHTML='';}
+function loadingHTML(key){return '<div class="spinner"></div><p class="mt-2 text-sm text-muted">处理中...</p>'+(key?'<button class="btn btn-sm btn-outline mt-2" onclick="cancelTask(\''+key+'\')">⛔ 取消</button>':'');}
+function showLoad(id,key){const el=document.getElementById(id);if(el){el.innerHTML=loadingHTML(key||'');el.classList.add('show');}}
+function hideLoad(id){const el=document.getElementById(id);if(el)el.classList.remove('show');}
+function cancelTask(key){if(controllers[key])try{controllers[key].abort();}catch(e){}hideLoad(key==='eval'?'eval-loading':key+'-loading');}
+
+// ===== Tabs =====
+function switchTab(t){
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    event.target.classList.add('active');document.getElementById('tab-'+t).classList.add('active');
+    if(t==='evaluate')populateEvalSel();if(t==='plots')populatePlotSel();if(t==='attr_plots')populateAttrSel();
+    if(t==='radar')populateRadarSel();if(t==='iou')populateIoUSel();if(t==='visualize')populateVisSel();
+    if(t==='global_style')populateGlobalStyles();if(t==='metrics_info')filterMetricCards();
+}
+
+// ===== Chips =====
+function setupChips(cid,items,sel){const c=document.getElementById(cid);if(!c)return;c.innerHTML='';items.forEach(item=>{const ch=document.createElement('div');ch.className='chip'+(sel?' selected':'');ch.dataset.value=item;ch.textContent=item;ch.onclick=function(){this.classList.toggle('selected');};c.appendChild(ch);});}
+function getSelChips(cid){return Array.from(document.querySelectorAll('#'+cid+' .chip.selected')).map(c=>c.dataset.value);}
+function selectAllChips(cid){document.querySelectorAll('#'+cid+' .chip').forEach(c=>c.classList.add('selected'));}
+function deselectAllChips(cid){document.querySelectorAll('#'+cid+' .chip').forEach(c=>c.classList.remove('selected'));}
+
+// ===== Color pickers (inherit global) =====
+function setupColorPickers(cid,algs){
+    const c=document.getElementById(cid);if(!c)return;c.innerHTML='';
+    algs.forEach(function(a,i){const gs=globalStyles[a]||{};const color=gs.color||DCOLORS[i%DCOLORS.length];
+    const d=document.createElement('div');d.className='cpg';d.innerHTML='<label>'+a+'</label><input type="color" value="'+color+'" data-alg="'+a+'">';c.appendChild(d);});
+}
+function getColors(cid){const c={};document.querySelectorAll('#'+cid+' input[type="color"]').forEach(function(inp){c[inp.dataset.alg]=hexToRgb(inp.value);});return c;}
+function getLineStyles(algs){const m={};algs.forEach(function(a){const gs=globalStyles[a];if(gs&&gs.lineStyle)m[a]=gs.lineStyle;});return m;}
+function getLineWidths(algs){const m={};algs.forEach(function(a){const gs=globalStyles[a];if(gs&&gs.lineWidth)m[a]=gs.lineWidth;});return m;}
+
+// ===== Upload =====
+async function uploadFile(type,input){
+    const file=input.files[0];if(!file)return;
+    const md=document.getElementById('msg-'+type);md.innerHTML='<div class="msg info">⏳ 上传中...</div>';
+    const fd=new FormData();fd.append('file',file);
+    try{const r=await fetch('/api/upload/'+type,{method:'POST',body:fd});const d=await r.json();md.innerHTML='';
+    (d.messages||[]).forEach(function(m){const cls=m.type==='error'?'error':(m.type==='warning'?'warning':'success');md.innerHTML+='<div class="msg '+cls+'">'+(cls==='error'?'❌ 错误: ':'✅ ')+m.msg+'</div>';});refreshStatus();}
+    catch(e){md.innerHTML='<div class="msg error">❌ 上传失败: '+e.message+'</div>';}
+    input.value='';
+}
+
+// ===== Data Status =====
+async function refreshStatus(){try{const r=await fetch('/api/status');dataStatus=await r.json();renderStatus();}catch(e){document.getElementById('data-status').innerHTML='<div class="msg error">❌ 加载失败</div>';}}
+function renderStatus(){
+    let h='';const secs=[['📋 数据集列表','datasets'],['🎯 GroundTruth','groundtruth'],['🏷️ 属性','attributes'],['🚫 缺失标注','absent']];
+    secs.forEach(function(s){var title=s[0],key=s[1];h+='<h4 style="margin:12px 0 6px">'+title+'</h4>';const d=dataStatus[key]||{};if(!Object.keys(d).length){h+='<div class="text-sm text-muted">暂无</div>';return;}
+    for(const[n,i]of Object.entries(d)){let ex=key==='attributes'?' ('+i.att_names.length+'属性)':'';h+='<div class="status-item"><span>'+n+ex+'</span><span class="status-badge ok">'+i.count+'序列</span></div>';}});
+    h+='<h4 style="margin:12px 0 6px">📊 跟踪结果</h4>';const rs=dataStatus.tracking_results||{};
+    if(!Object.keys(rs).length)h+='<div class="text-sm text-muted">暂无</div>';
+    else for(const[a,ds]of Object.entries(rs))for(const[dn,i]of Object.entries(ds)){let ex=i.time_sequences&&i.time_sequences.length?' ('+i.time_sequences.length+' time)':'';h+='<div class="status-item"><span>'+a+'/'+dn+'</span><span class="status-badge ok">'+i.count+'序列'+ex+'</span></div>';}
+    document.getElementById('data-status').innerHTML=h;updateDeleteItems();
+}
+function updateDeleteItems(){const t=document.getElementById('delete-type').value;let items=[];
+    if(t==='tracking_results'){const r=dataStatus.tracking_results||{};for(const[a,d]of Object.entries(r)){items.push(a);for(const dn of Object.keys(d))items.push(a+'/'+dn);}}
+    else items=Object.keys(dataStatus[t]||{});setupChips('delete-items',items);}
+async function deleteSelected(){const t=document.getElementById('delete-type').value,items=getSelChips('delete-items');
+    if(!items.length){alert('请选择要删除的数据');return;}if(!confirm('确认删除 '+items.length+' 项？'))return;
+    const r=await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:t,items:items})});
+    const d=await r.json();let mh='';(d.messages||[]).forEach(function(m){mh+='<div class="msg '+m.type+'">'+m.msg+'</div>';});document.getElementById('data-status').innerHTML=mh;setTimeout(refreshStatus,1000);}
+
+// ===== Global Styles =====
+function populateGlobalStyles(){
+    const algs=Object.keys(dataStatus.tracking_results||{});
+    if(!algs.length){document.getElementById('global-style-list').innerHTML='<div class="text-muted text-sm">请先上传跟踪结果。</div>';return;}
+    let h='';
+    algs.forEach(function(a,i){
+        const gs=globalStyles[a]||{};
+        const color=gs.color||DCOLORS[i%DCOLORS.length];
+        const ls=gs.lineStyle||'-';
+        const lw=gs.lineWidth||2;
+        h+='<div class="gsrow">'
+            +'<label>'+a+'</label>'
+            +'<span class="text-sm">颜色</span><input type="color" value="'+color+'" data-galg="'+a+'" class="gs-color">'
+            +'<span class="text-sm">线型</span><select data-galg="'+a+'" class="gs-ls">'
+            +'<option value="-"'+(ls==='-'?' selected':'')+'>实线 ─</option>'
+            +'<option value="--"'+(ls==='--'?' selected':'')+'>虚线 ──</option>'
+            +'<option value="-."'+(ls==='-.'?' selected':'')+'>点划线 ─·</option>'
+            +'<option value=":"'+(ls===':'?' selected':'')+'>点线 ···</option>'
+            +'</select>'
+            +'<span class="text-sm">线宽</span><input type="number" value="'+lw+'" min="1" max="8" step="0.5" data-galg="'+a+'" class="gs-lw" style="width:60px">'
+            +'</div>';
+    });
+    document.getElementById('global-style-list').innerHTML=h;
+}
+function readGlobalStyles(){
+    document.querySelectorAll('.gs-color').forEach(function(el){const a=el.dataset.galg;if(!globalStyles[a])globalStyles[a]={};globalStyles[a].color=el.value;});
+    document.querySelectorAll('.gs-ls').forEach(function(el){const a=el.dataset.galg;if(!globalStyles[a])globalStyles[a]={};globalStyles[a].lineStyle=el.value;});
+    document.querySelectorAll('.gs-lw').forEach(function(el){const a=el.dataset.galg;if(!globalStyles[a])globalStyles[a]={};globalStyles[a].lineWidth=parseFloat(el.value)||2;});
+}
+function applyGlobalStylesToAll(){
+    readGlobalStyles();
+    ['plot-colors','attr-colors','radar-colors','iou-colors','vis-colors'].forEach(function(cid){
+        const el=document.getElementById(cid);if(el&&el.children.length){
+            el.querySelectorAll('input[type="color"]').forEach(function(inp){
+                const gs=globalStyles[inp.dataset.alg];
+                if(gs&&gs.color)inp.value=gs.color;
+            });
+        }
+    });
+    alert('全局样式已应用！各页面的颜色已更新。');
+}
+function resetGlobalStyles(){globalStyles={};populateGlobalStyles();alert('已恢复默认样式。');}
+
+// ===== Evaluation =====
+function populateEvalSel(){setupChips('eval-datasets',Object.keys(dataStatus.datasets||{}),true);setupChips('eval-algorithms',Object.keys(dataStatus.tracking_results||{}),true);updateDsTypeSettings();}
+function updateDsTypeSettings(){const dss=Object.keys(dataStatus.datasets||{});let h='';dss.forEach(function(ds){const dn=ds.toLowerCase().replace(/[\s_-]/g,''),u=(dn==='uav'),l=dn.includes('lasot'),dt=u?'uav':(l?'lasot':'default');
+h+='<div class="srow" style="margin:4px 0"><span style="min-width:120px;font-size:13px">'+ds+':</span><select id="dstype-'+ds+'" style="width:auto;padding:4px 8px;font-size:13px"><option value="default"'+(dt==='default'?' selected':'')+'>默认</option><option value="uav"'+(dt==='uav'?' selected':'')+'>UAV</option><option value="lasot"'+(dt==='lasot'?' selected':'')+'>LaSOT</option></select></div>';});
+document.getElementById('dataset-type-settings').innerHTML=h||'<span class="text-muted">请先上传数据集</span>';}
+
+async function runEvaluation(){
+    const methods=getSelChips('eval-methods'),datasets=getSelChips('eval-datasets'),algorithms=getSelChips('eval-algorithms');
+    if(!datasets.length||!algorithms.length){alert('请选择至少一个数据集和算法');return;}
+    const datasetTypes={};datasets.forEach(function(ds){const s=document.getElementById('dstype-'+ds);datasetTypes[ds]=s?s.value:'default';});
+    document.getElementById('eval-results').innerHTML='';document.getElementById('eval-filter').style.display='none';
+    showLoad('eval-loading','eval');document.getElementById('btn-evaluate').disabled=true;
+    const ctrl=abortPrev('eval');
+    try{
+        const r=await fetch('/api/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({methods:methods,datasets:datasets,algorithms:algorithms,dataset_types:datasetTypes}),signal:ctrl.signal});
+        const d=await safeJson(r);if(d.error){alert(d.error);return;}evalResults=d.results;renderEvalResults();
+    }catch(e){if(e.name!=='AbortError')alert('评估失败: '+e.message);}
+    finally{hideLoad('eval-loading');document.getElementById('btn-evaluate').disabled=false;}
+}
+
+function renderEvalResults(){
+    const allDs=Object.keys(evalResults),allAlg=new Set(),allMethods=new Set();
+    for(const ds of allDs)for(const[mn,trks]of Object.entries(evalResults[ds])){allMethods.add(mn);for(const t of Object.keys(trks))allAlg.add(t);}
+    const algList=[...allAlg],methodList=[...allMethods];
+    let fh='<div class="fbar">'
+        +'<div class="fs"><div class="fl">📋 数据集</div><div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips(\'rf-ds\');applyFilter()">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips(\'rf-ds\');applyFilter()">取消全选</button></div><div class="chip-group" id="rf-ds"></div></div>'
+        +'<div class="fs"><div class="fl">🤖 算法</div><div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips(\'rf-alg\');applyFilter()">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips(\'rf-alg\');applyFilter()">取消全选</button></div><div class="chip-group" id="rf-alg"></div></div>'
+        +'<div class="fs"><div class="fl">📐 评估方法</div><div class="chip-actions"><button class="btn btn-sm btn-outline" onclick="selectAllChips(\'rf-method\');applyFilter()">全选</button><button class="btn btn-sm btn-outline" onclick="deselectAllChips(\'rf-method\');applyFilter()">取消全选</button></div><div class="chip-group" id="rf-method"></div></div>'
+        +'</div>';
+    document.getElementById('eval-filter').innerHTML=fh;document.getElementById('eval-filter').style.display='block';
+    setupChips('rf-ds',allDs,true);setupChips('rf-alg',algList,true);setupChips('rf-method',methodList,true);
+    document.querySelectorAll('#rf-ds .chip,#rf-alg .chip,#rf-method .chip').forEach(function(ch){var origClick=ch.onclick;ch.onclick=function(e){origClick.call(this,e);applyFilter();};});
+    applyFilter();
+}
+function applyFilter(){renderFiltered(getSelChips('rf-ds'),getSelChips('rf-alg'),getSelChips('rf-method'));}
+
+function renderFiltered(selDs,selAlg,selMethod){
+    let html='',overallData={};
+    for(const dsn of selDs){if(!evalResults[dsn])continue;html+='<div class="card"><div class="card-title">📊 '+dsn+'</div>';
+    for(const[mn,trackers]of Object.entries(evalResults[dsn])){if(!selMethod.includes(mn))continue;
+        const ft={};for(const[tn,m]of Object.entries(trackers))if(selAlg.includes(tn))ft[tn]=m;if(!Object.keys(ft).length)continue;
+        const sk=Object.keys(Object.values(ft)[0]||{}).filter(function(k){return!k.endsWith('_curve')&&!k.startsWith('threshold');});
+        if(!overallData[mn])overallData[mn]={};
+        for(const[tn,m]of Object.entries(ft)){if(!overallData[mn][tn])overallData[mn][tn]={};sk.forEach(function(k){if(typeof m[k]==='number'){if(!overallData[mn][tn][k])overallData[mn][tn][k]=[];overallData[mn][tn][k].push(m[k]);}});}
+        const bv={};sk.forEach(function(k){let b=-Infinity;for(const m of Object.values(ft))if(typeof m[k]==='number'&&m[k]>b)b=m[k];bv[k]=b;});
+        const tid='t_'+dsn.replace(/\W/g,'_')+'_'+mn.replace(/\W/g,'_');
+        html+='<h4 style="margin:12px 0 6px;color:var(--primary)">'+mn+'</h4><div class="table-wrapper"><table id="'+tid+'"><thead><tr><th onclick="sortTbl(\''+tid+'\',0,\'s\')">算法<span class="si">↕</span></th>';
+        sk.forEach(function(k,i){html+='<th onclick="sortTbl(\''+tid+'\','+(i+1)+',\'n\')">'+k+'<span class="si">↕</span></th>';});
+        html+='</tr></thead><tbody>';
+        for(const[tn,m]of Object.entries(ft)){html+='<tr><td><strong>'+tn+'</strong></td>';sk.forEach(function(k){const v=m[k],ib=typeof v==='number'&&Math.abs(v-bv[k])<1e-8;html+='<td'+(ib?' style="color:var(--error);font-weight:700"':'')+'>'+(typeof v==='number'?v.toFixed(4):v)+'</td>';});html+='</tr>';}
+        html+='</tbody></table></div>';}html+='</div>';}
+    // Overall
+    if(selDs.length>1&&Object.keys(overallData).length){
+        html+='<div class="card sumcard"><div class="card-title">📊 总体结果（'+selDs.length+'个数据集均值）</div>';
+        for(const[mn,trks]of Object.entries(overallData)){if(!selMethod.includes(mn)||!Object.keys(trks).length)continue;
+        const sk=Object.keys(Object.values(trks)[0]||{});
+        const bv={};sk.forEach(function(k){let b=-Infinity;for(const m of Object.values(trks)){const vs=m[k]||[];if(vs.length){const avg=vs.reduce(function(a,b){return a+b;},0)/vs.length;if(avg>b)b=avg;}}bv[k]=b;});
+        const tid='t_overall_'+mn.replace(/\W/g,'_');
+        html+='<h4 style="margin:12px 0 6px;color:var(--primary)">'+mn+' (Mean)</h4><div class="table-wrapper"><table id="'+tid+'"><thead><tr><th onclick="sortTbl(\''+tid+'\',0,\'s\')">算法<span class="si">↕</span></th>';
+        sk.forEach(function(k,i){html+='<th onclick="sortTbl(\''+tid+'\','+(i+1)+',\'n\')">'+k+'<span class="si">↕</span></th>';});html+='</tr></thead><tbody>';
+        for(const[tn,m]of Object.entries(trks)){html+='<tr><td><strong>'+tn+'</strong></td>';sk.forEach(function(k){const vs=m[k]||[];if(vs.length){const avg=vs.reduce(function(a,b){return a+b;},0)/vs.length;const ib=Math.abs(avg-bv[k])<1e-8;html+='<td'+(ib?' style="color:var(--error);font-weight:700"':'')+'>'+avg.toFixed(4)+'</td>';}else html+='<td>-</td>';});html+='</tr>';}
+        html+='</tbody></table></div>';}html+='</div>';}
+    if(!html)html='<div class="card text-muted">无评估结果</div>';
+    document.getElementById('eval-results').innerHTML=html;
+}
+
+function sortTbl(tid,col,type){
+    const t=document.getElementById(tid);if(!t)return;const tb=t.querySelector('tbody');if(!tb)return;const rows=[...tb.querySelectorAll('tr')],th=t.querySelectorAll('th')[col];if(!th)return;
+    let asc=true;if(th.classList.contains('sa')){asc=false;th.classList.remove('sa');th.classList.add('sd');}
+    else{t.querySelectorAll('th').forEach(function(h){h.classList.remove('sa','sd');const si=h.querySelector('.si');if(si)si.textContent='↕';});th.classList.add('sa');}
+    const si=th.querySelector('.si');if(si)si.textContent=asc?'▲':'▼';
+    rows.sort(function(a,b){let va=a.cells[col].textContent.trim(),vb=b.cells[col].textContent.trim();if(type==='n'){va=parseFloat(va)||0;vb=parseFloat(vb)||0;return asc?va-vb:vb-va;}return asc?va.localeCompare(vb):vb.localeCompare(va);});
+    rows.forEach(function(r){tb.appendChild(r);});
+}
+async function downloadResults(){if(!evalResults||!Object.keys(evalResults).length){alert('请先运行评估');return;}
+try{const r=await fetch('/api/download/table',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({results:evalResults,filename:'evaluation_results.csv'})});const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='evaluation_results.csv';a.click();URL.revokeObjectURL(u);}catch(e){alert('下载失败: '+e.message);}}
+
+// ===== Metric Config =====
+const MC={success:{
+    OTB:[{label:'AUC',ck:'success_curve',sk:'AUC',tk:'threshold_overlap',rt:'mean'},{label:'Success@0.5',ck:'success_curve',sk:'Success@0.5',tk:'threshold_overlap',rt:'idx',ri:10}],
+    ORTRACK:[{label:'AUC',ck:'success_curve',sk:'AUC',tk:'threshold_overlap',rt:'mean'},{label:'OP50',ck:'success_curve',sk:'OP50',tk:'threshold_overlap',rt:'idx',ri:10},{label:'OP75',ck:'success_curve',sk:'OP75',tk:'threshold_overlap',rt:'idx',ri:15}],
+    LASOT:[{label:'AUC',ck:'success_curve',sk:'AUC',tk:'threshold_overlap',rt:'mean'},{label:'Success@0.5',ck:'success_curve',sk:'Success@0.5',tk:'threshold_overlap',rt:'idx',ri:10}],
+    LASOT_NONNORM:[{label:'AUC',ck:'success_curve',sk:'AUC',tk:'threshold_overlap',rt:'mean'},{label:'Success@0.5',ck:'success_curve',sk:'Success@0.5',tk:'threshold_overlap',rt:'idx',ri:10}]},
+precision:{
+    OTB:[{label:'Precision@20',ck:'precision_curve',sk:'Precision@20',tk:'threshold_error',rt:'idx',ri:20}],
+    ORTRACK:[{label:'Precision@20',ck:'precision_curve',sk:'Precision@20',tk:'threshold_center',rt:'idx',ri:20},{label:'NormPrecision',ck:'norm_precision_curve',sk:'NormPrecision',tk:'threshold_center_norm',rt:'idx',ri:20}],
+    LASOT:[{label:'NormPrecision@0.20',ck:'precision_curve',sk:'NormPrecision@0.20',tk:'threshold_error',rt:'idx',ri:20}],
+    LASOT_NONNORM:[{label:'Precision@20',ck:'precision_curve',sk:'Precision@20',tk:'threshold_error',rt:'idx',ri:20}]}};
+
+function getAvailMethods(){const m=new Set();for(const ds of Object.values(evalResults))for(const k of Object.keys(ds))m.add(k);return[...m];}
+function populateMetricSel(sid,ct,method){const s=document.getElementById(sid);if(!s)return;const ms=(MC[ct]||{})[method]||[];s.innerHTML=ms.map(function(m,i){return'<option value="'+i+'">'+m.label+'</option>';}).join('');}
+function getSelMC(ct,method,sid){const el=document.getElementById(sid);if(!el)return null;const i=parseInt(el.value||'0'),ms=(MC[ct]||{})[method]||[];return ms[i]||ms[0]||null;}
+
+// ===== Curve Plots =====
+function populatePlotSel(){const el=document.getElementById('plot-dataset');if(!el)return;el.innerHTML=Object.keys(evalResults).map(function(d){return'<option value="'+d+'">'+d+'</option>';}).join('');updatePlotMethodOptions();}
+function updatePlotMethodOptions(){const el=document.getElementById('plot-metric-source');if(!el)return;el.innerHTML=getAvailMethods().map(function(m){return'<option value="'+m+'">'+m+'</option>';}).join('');updatePlotMetricSelect();}
+function updatePlotMetricSelect(){populateMetricSel('plot-metric-select',document.getElementById('plot-type').value,document.getElementById('plot-metric-source').value);updatePlotAlgorithms();}
+function updatePlotAlgorithms(){const ds=document.getElementById('plot-dataset').value,src=document.getElementById('plot-metric-source').value;if(!evalResults[ds]||!evalResults[ds][src]){setupChips('plot-algorithms',[]);return;}const a=Object.keys(evalResults[ds][src]);setupChips('plot-algorithms',a,true);setupColorPickers('plot-colors',a);}
+
+async function generateCurvePlot(){
+    const ct=document.getElementById('plot-type').value,src=document.getElementById('plot-metric-source').value,ds=document.getElementById('plot-dataset').value,algs=getSelChips('plot-algorithms'),colors=getColors('plot-colors'),mc=getSelMC(ct,src,'plot-metric-select'),dpi=parseInt(document.getElementById('plot-dpi').value);
+    if(!ds||!algs.length){alert('请选择数据集和算法');return;}if(!mc){alert('请选择具体指标');return;}
+    const results={};const md=(evalResults[ds]||{})[src]||{};algs.forEach(function(a){if(md[a])results[a]=md[a];});
+    document.getElementById('plot-result').innerHTML='';showLoad('plot-loading','plot');
+    const ctrl=abortPrev('plot');
+    try{const r=await fetch('/api/plot/curves',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plot_type:ct,metric_source:src,results:results,colors:colors,curve_key:mc.ck,score_key:mc.sk,thresh_key:mc.tk,rank_type:mc.rt,rank_idx:mc.ri||0,font_size:parseInt(document.getElementById('plot-fontsize').value),legend_size:parseInt(document.getElementById('plot-legendsize').value),line_width:parseInt(document.getElementById('plot-linewidth').value),title:document.getElementById('plot-title').value,dpi:dpi,line_styles:getLineStyles(algs),line_widths:getLineWidths(algs)}),signal:ctrl.signal});
+    const d=await safeJson(r);if(d.error){alert(d.error);return;}
+    if(d.plot_url)document.getElementById('plot-result').innerHTML='<img src="'+d.plot_url+'?t='+Date.now()+'"><br><a href="/api/download/plot/'+d.plot_id+'" class="btn btn-outline btn-sm mt-2">💾 下载</a>';}
+    catch(e){if(e.name!=='AbortError')alert('生成失败: '+e.message);}finally{hideLoad('plot-loading');}
+}
+
+// ===== Attribute Plots =====
+function populateAttrSel(){const el=document.getElementById('attr-dataset');if(!el)return;el.innerHTML=Object.keys(dataStatus.attributes||{}).map(function(d){return'<option value="'+d+'">'+d+'</option>';}).join('');updateAttrMethodOptions();updateAttrList();}
+function updateAttrMethodOptions(){const el=document.getElementById('attr-metric-source');if(!el)return;el.innerHTML=['OTB','ORTRACK','LASOT','LASOT_NONNORM'].map(function(m){return'<option value="'+m+'">'+m+'</option>';}).join('');updateAttrMetricSelect();}
+function updateAttrMetricSelect(){populateMetricSel('attr-metric-select',document.getElementById('attr-plot-type').value,document.getElementById('attr-metric-source').value);}
+function updateAttrList(){const ds=document.getElementById('attr-dataset').value,ai=(dataStatus.attributes||{})[ds];if(ai&&ai.att_names)setupChips('attr-attributes',ai.att_names,true);else setupChips('attr-attributes',[]);const a=Object.keys(dataStatus.tracking_results||{});setupChips('attr-algorithms',a,true);setupColorPickers('attr-colors',a);}
+
+async function generateAttrPlots(){
+    const ds=document.getElementById('attr-dataset').value,ct=document.getElementById('attr-plot-type').value,src=document.getElementById('attr-metric-source').value,mc=getSelMC(ct,src,'attr-metric-select'),algs=getSelChips('attr-algorithms'),attrs=getSelChips('attr-attributes'),colors=getColors('attr-colors'),dpi=parseInt(document.getElementById('attr-dpi').value),title=document.getElementById('attr-title').value;
+    var dstEl=document.getElementById('dstype-'+ds);var dsType=dstEl?dstEl.value:'default';
+    if(!ds||!algs.length||!attrs.length){alert('请选择数据集、算法和属性');return;}if(!mc){alert('请选择具体指标');return;}
+    document.getElementById('attr-plot-results').innerHTML='';showLoad('attr-plot-loading','attr');
+    const ctrl=abortPrev('attr');
+    try{
+        const er=await fetch('/api/evaluate_attributes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:ds,algorithms:algs,methods:[src.toLowerCase()],dataset_type:dsType}),signal:ctrl.signal});
+        const ed=await safeJson(er);if(ed.error){alert(ed.error);hideLoad('attr-plot-loading');return;}const ar=ed.results[src]||{};
+        const pr=await fetch('/api/plot/attribute_curves',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plot_type:ct,metric_source:src,results:ar,colors:colors,curve_key:mc.ck,score_key:mc.sk,thresh_key:mc.tk,rank_type:mc.rt,rank_idx:mc.ri||0,font_size:parseInt(document.getElementById('attr-fontsize').value),legend_size:parseInt(document.getElementById('attr-legendsize').value),line_width:parseInt(document.getElementById('attr-linewidth').value),selected_attributes:attrs,dpi:dpi,title:title,line_styles:getLineStyles(algs),line_widths:getLineWidths(algs)}),signal:ctrl.signal});
+        const pd=await safeJson(pr);if(pd.error){alert(pd.error);hideLoad('attr-plot-loading');return;}
+        let h='';(pd.plots||[]).forEach(function(p){h+='<div class="card"><div class="card-title">'+p.att_name+'</div><div class="plot-box"><img src="'+p.plot_url+'?t='+Date.now()+'"><br><a href="/api/download/plot/'+p.plot_id+'" class="btn btn-outline btn-sm mt-2">💾 下载</a></div></div>';});
+        document.getElementById('attr-plot-results').innerHTML=h;
+    }catch(e){if(e.name!=='AbortError')alert('生成失败: '+e.message);}finally{hideLoad('attr-plot-loading');}
+}
+
+// ===== Radar =====
+function populateRadarSel(){
+    const el=document.getElementById('radar-dataset');if(!el)return;
+    el.innerHTML=Object.keys(dataStatus.attributes||{}).map(function(d){return'<option value="'+d+'">'+d+'</option>';}).join('');
+    updateRadarMethodOptions();updateRadarAttrList();
+}
+function updateRadarMethodOptions(){
+    const el=document.getElementById('radar-metric-source');if(!el)return;
+    el.innerHTML=['OTB','ORTRACK','LASOT','LASOT_NONNORM'].map(function(m){return'<option value="'+m+'">'+m+'</option>';}).join('');
+    updateRadarMetricSelect();
+}
+function updateRadarMetricSelect(){populateMetricSel('radar-metric-select',document.getElementById('radar-chart-type').value,document.getElementById('radar-metric-source').value);}
+function updateRadarAttrList(){
+    const ds=document.getElementById('radar-dataset').value,ai=(dataStatus.attributes||{})[ds];
+    if(ai&&ai.att_names)setupChips('radar-attributes',ai.att_names,true);else setupChips('radar-attributes',[]);
+    const a=Object.keys(dataStatus.tracking_results||{});setupChips('radar-algorithms',a,true);setupColorPickers('radar-colors',a);
+}
+
+async function generateRadarPlot(){
+    const ct=document.getElementById('radar-chart-type').value,src=document.getElementById('radar-metric-source').value,mc=getSelMC(ct,src,'radar-metric-select'),ds=document.getElementById('radar-dataset').value,algs=getSelChips('radar-algorithms'),attrs=getSelChips('radar-attributes'),colors=getColors('radar-colors'),dpi=parseInt(document.getElementById('radar-dpi').value),title=document.getElementById('radar-title').value;
+    var dstEl=document.getElementById('dstype-'+ds);var dsType=dstEl?dstEl.value:'default';
+    if(!ds||!algs.length||!attrs.length){alert('请选择数据集、算法和属性');return;}
+    if(!mc){alert('请选择具体指标');return;}
+    document.getElementById('radar-result').innerHTML='';showLoad('radar-loading','radar');
+    const ctrl=abortPrev('radar');
+    try{
+        const er=await fetch('/api/evaluate_attributes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:ds,algorithms:algs,methods:[src.toLowerCase()],dataset_type:dsType}),signal:ctrl.signal});
+        const ed=await safeJson(er);if(ed.error){alert(ed.error);hideLoad('radar-loading');return;}const ar=ed.results[src]||{};
+        const pr=await fetch('/api/plot/radar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metric_type:mc.sk,results:ar,colors:colors,selected_attributes:attrs,selected_trackers:algs,font_size:parseInt(document.getElementById('radar-fontsize').value),legend_size:parseInt(document.getElementById('radar-legendsize').value),dpi:dpi,title:title}),signal:ctrl.signal});
+        const pd=await safeJson(pr);if(pd.error){alert(pd.error);hideLoad('radar-loading');return;}
+        if(pd.plot_url)document.getElementById('radar-result').innerHTML='<img src="'+pd.plot_url+'?t='+Date.now()+'"><br><a href="/api/download/plot/'+pd.plot_id+'" class="btn btn-outline btn-sm mt-2">💾 下载</a>';
+    }catch(e){if(e.name!=='AbortError')alert('生成失败: '+e.message);}finally{hideLoad('radar-loading');}
+}
+
+// ===== IoU =====
+function populateIoUSel(){
+    const el=document.getElementById('iou-dataset');if(!el)return;
+    el.innerHTML=Object.keys(dataStatus.groundtruth||{}).map(function(d){return'<option value="'+d+'">'+d+'</option>';}).join('');
+    updateIoUSeqs();
+}
+async function updateIoUSeqs(){
+    const ds=document.getElementById('iou-dataset').value;if(!ds)return;
+    const algs=Object.keys(dataStatus.tracking_results||{});
+    setupChips('iou-algorithms',algs,true);setupColorPickers('iou-colors',algs);
+    try{
+        const r=await fetch('/api/get_sequences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:ds,algorithms:algs})});
+        const d=await r.json();
+        document.getElementById('iou-sequence').innerHTML=(d.sequences||[]).map(function(s){return'<option value="'+s+'">'+s+'</option>';}).join('');
+    }catch(e){console.error('updateIoUSeqs error:',e);}
+}
+
+async function generateIoUPlot(){
+    const ds=document.getElementById('iou-dataset').value,seq=document.getElementById('iou-sequence').value,algs=getSelChips('iou-algorithms'),colors=getColors('iou-colors'),dpi=parseInt(document.getElementById('iou-dpi').value),title=document.getElementById('iou-title').value;
+    if(!ds||!seq||!algs.length){alert('请选择数据集、序列和算法');return;}
+    document.getElementById('iou-result').innerHTML='';showLoad('iou-loading','iou');
+    const ctrl=abortPrev('iou');
+    try{
+        const r=await fetch('/api/plot/iou',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:ds,sequence:seq,algorithms:algs,colors:colors,font_size:parseInt(document.getElementById('iou-fontsize').value),legend_size:parseInt(document.getElementById('iou-legendsize').value),dpi:dpi,title:title,line_styles:getLineStyles(algs),line_widths:getLineWidths(algs)}),signal:ctrl.signal});
+        const d=await safeJson(r);if(d.error){alert(d.error);hideLoad('iou-loading');return;}
+        if(d.plot_url)document.getElementById('iou-result').innerHTML='<img src="'+d.plot_url+'?t='+Date.now()+'"><br><a href="/api/download/plot/'+d.plot_id+'" class="btn btn-outline btn-sm mt-2">💾 下载</a>';
+    }catch(e){if(e.name!=='AbortError')alert('生成失败: '+e.message);}finally{hideLoad('iou-loading');}
+}
+
+// ===== Frame Visualization =====
+function populateVisSel(){
+    const el=document.getElementById('vis-dataset');if(!el)return;
+    el.innerHTML=Object.keys(dataStatus.groundtruth||{}).map(function(d){return'<option value="'+d+'">'+d+'</option>';}).join('');
+    updateVisSeqs();
+}
+async function updateVisSeqs(){
+    const ds=document.getElementById('vis-dataset').value;if(!ds)return;
+    const algs=Object.keys(dataStatus.tracking_results||{});
+    setupChips('vis-algorithms',algs,true);setupColorPickers('vis-colors',algs);
+    try{
+        const r=await fetch('/api/get_sequences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:ds,algorithms:algs})});
+        const d=await r.json();
+        document.getElementById('vis-sequence').innerHTML=(d.sequences||[]).map(function(s){return'<option value="'+s+'">'+s+'</option>';}).join('');
+    }catch(e){console.error('updateVisSeqs error:',e);}
+}
+
+async function generateVis(){
+    const ds=document.getElementById('vis-dataset').value,seq=document.getElementById('vis-sequence').value,algs=getSelChips('vis-algorithms'),colors=getColors('vis-colors'),frameDir=document.getElementById('vis-frame-dir').value,saveDir=document.getElementById('vis-save-dir').value,showGt=document.getElementById('vis-show-gt').checked;
+    if(!ds||!seq||!algs.length){alert('请选择数据集、序列和算法');return;}
+    if(!frameDir||!saveDir){alert('请提供帧文件目录和保存目录');return;}
+    document.getElementById('vis-result').innerHTML='';showLoad('vis-loading','vis');
+    const ctrl=abortPrev('vis');
+    try{
+        const r=await fetch('/api/plot/visualize_frames',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:ds,sequence:seq,algorithms:algs,colors:colors,frame_dir:frameDir,save_dir:saveDir,show_gt:showGt}),signal:ctrl.signal});
+        const d=await r.json();
+        if(d.error){document.getElementById('vis-result').innerHTML='<div class="msg error">❌ '+d.error+'</div>';return;}
+        document.getElementById('vis-result').innerHTML='<div class="msg success">✅ '+d.message+'</div>';
+    }catch(e){if(e.name!=='AbortError')document.getElementById('vis-result').innerHTML='<div class="msg error">❌ 生成失败: '+e.message+'</div>';}
+    finally{hideLoad('vis-loading');}
+}
+
+// ===== Metrics Info Filter =====
+function filterMetricCards(){
+    const filter=document.getElementById('metric-type-filter').value;
+    document.querySelectorAll('#metric-cards .mc').forEach(function(card){
+        const mt=card.dataset.mt;
+        card.style.display=(filter==='all'||mt===filter)?'':'none';
+    });
+}
+
+// ===== Init =====
+window.onload=function(){refreshStatus();};
+</script>
+</body>
+</html>
